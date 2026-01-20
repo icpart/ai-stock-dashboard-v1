@@ -435,13 +435,13 @@ def create_performance_metrics(data, symbol):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("Total Return", f"{total_return:.1f}%")
+        st.metric("Total Return", f"{total_return:.1f}%", help="The overall percentage change in stock price over the selected period.")
     with col2:
-        st.metric("Volatility (Ann.)", f"{volatility:.1f}%")
+        st.metric("Volatility (Ann.)", f"{volatility:.1f}%", help="Annualized standard deviation of daily returns, representing the stock's price stability and risk.")
     with col3:
-        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}")
+        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}", help="A measure of risk-adjusted return, indicating how much excess return you receive for the extra volatility you endure. Higher is better.")
     with col4:
-        st.metric("Max Drawdown", f"{max_drawdown:.1f}%")
+        st.metric("Max Drawdown", f"{max_drawdown:.1f}%", help="The maximum observed loss from a peak to a trough of a portfolio, before a new peak is attained.")
     
     # Cumulative returns chart
     fig = go.Figure()
@@ -488,7 +488,13 @@ def main():
     )
     
     if stock_choice == 'Custom':
-        symbol = st.sidebar.text_input("Enter Stock Symbol:", value="AAPL", max_chars=10).upper()
+        symbol = st.sidebar.text_input(
+            "Enter Stock Symbol:",
+            value="AAPL",
+            max_chars=10,
+            placeholder="e.g. MSFT, BTC-USD",
+            help="Enter a valid Yahoo Finance ticker symbol. You can also use suffixes like -USD for crypto."
+        ).upper()
     else:
         symbol = popular_stocks[stock_choice]
     
@@ -518,7 +524,7 @@ def main():
     analyzer = StockAnalyzer()
     
     # Fetch and display data
-    with st.spinner(f"📡 Fetching live data for {symbol}..."):
+    with st.spinner(f"📡 Connecting to market data for {symbol}..."):
         data, info = analyzer.fetch_stock_data(symbol, period)
     
     if data is None or data.empty:
@@ -527,7 +533,7 @@ def main():
         return
     
     # Calculate technical indicators
-    with st.spinner("⚙️ Calculating technical indicators..."):
+    with st.spinner(f"⚙️ Performing deep analysis on {symbol} data..."):
         data = analyzer.calculate_technical_indicators(data)
     
     # Main dashboard header
@@ -545,7 +551,8 @@ def main():
         st.metric(
             label="💰 Current Price",
             value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
+            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)",
+            help="The most recent closing price of the stock."
         )
     
     with col2:
@@ -555,7 +562,8 @@ def main():
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="Number of shares traded during the current period. Delta shows change compared to the 20-day average."
         )
     
     with col3:
@@ -565,7 +573,8 @@ def main():
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index (14-day) - A momentum indicator that measures the magnitude of recent price changes to evaluate overbought or oversold conditions."
             )
         else:
             st.metric(label="⚡ RSI (14)", value="N/A")
@@ -577,7 +586,8 @@ def main():
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Percentage difference between the current price and the 20-day Simple Moving Average. Positive means price is above average."
             )
         else:
             st.metric(label="📈 vs SMA 20", value="N/A")
@@ -591,7 +601,7 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(label="🏢 Market Cap", value=cap_display, help="Total market value of a company's outstanding shares of stock.")
         else:
             st.metric(label="🏢 Market Cap", value="N/A")
     
@@ -600,7 +610,7 @@ def main():
     # Advanced Chart
     if show_technical:
         st.subheader("📈 Advanced Technical Analysis")
-        with st.spinner("Creating advanced charts..."):
+        with st.spinner(f"🎨 Visualizing price patterns for {symbol}..."):
             chart = create_advanced_chart(data, symbol)
             st.plotly_chart(chart, use_container_width=True)
     
@@ -631,7 +641,8 @@ def main():
                     st.metric(
                         label="🎯 Next Day Prediction",
                         value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
+                        delta=f"{predicted_change:+.2f}%",
+                        help="The AI model's estimate for the next trading day's closing price based on historical patterns and technical indicators."
                     )
                 
                 with pred_col2:
@@ -640,7 +651,8 @@ def main():
                     st.metric(
                         label="🎲 Model Confidence",
                         value=f"{confidence:.1%}",
-                        delta=confidence_level
+                        delta=confidence_level,
+                        help="R-squared score on the test set, representing how well the model generalizes to unseen data. High confidence means more reliable predictions."
                     )
                 
                 # Model performance
@@ -671,7 +683,7 @@ def main():
     if show_analysis:
         st.subheader("🧠 AI-Powered Market Analysis")
         
-        with st.spinner("🤖 Generating intelligent market insights..."):
+        with st.spinner("🤖 Synthesizing market signals and patterns..."):
             analysis = analyzer.generate_market_analysis(data, info, symbol)
         
         # Display analysis in an attractive format
