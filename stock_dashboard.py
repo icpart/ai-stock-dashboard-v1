@@ -435,13 +435,29 @@ def create_performance_metrics(data, symbol):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("Total Return", f"{total_return:.1f}%")
+        st.metric(
+            "Total Return",
+            f"{total_return:.1f}%",
+            help="The overall percentage change in stock price over the selected analysis period."
+        )
     with col2:
-        st.metric("Volatility (Ann.)", f"{volatility:.1f}%")
+        st.metric(
+            "Volatility (Ann.)",
+            f"{volatility:.1f}%",
+            help="Annualized standard deviation of daily returns. It measures the degree of variation in stock prices over time; higher values indicate higher risk."
+        )
     with col3:
-        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}")
+        st.metric(
+            "Sharpe Ratio",
+            f"{sharpe_ratio:.2f}",
+            help="A measure of risk-adjusted return. It indicates how much excess return you receiving for the extra volatility that you endure. Higher is better."
+        )
     with col4:
-        st.metric("Max Drawdown", f"{max_drawdown:.1f}%")
+        st.metric(
+            "Max Drawdown",
+            f"{max_drawdown:.1f}%",
+            help="The maximum observed loss from a peak to a trough. It indicates the worst-case scenario over the selected period."
+        )
     
     # Cumulative returns chart
     fig = go.Figure()
@@ -463,7 +479,7 @@ def create_performance_metrics(data, symbol):
         height=400
     )
     
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 # Streamlit App
 def main():
@@ -496,7 +512,8 @@ def main():
     period = st.sidebar.selectbox(
         "📅 Analysis Period:",
         options=['1mo', '3mo', '6mo', '1y', '2y', '5y'],
-        index=3
+        index=3,
+        help="Select the historical timeframe for technical analysis and ML model training."
     )
     
     st.sidebar.markdown("---")
@@ -545,7 +562,8 @@ def main():
         st.metric(
             label="💰 Current Price",
             value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
+            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)",
+            help="The most recent closing price of the stock. Delta shows the change from the previous trading day."
         )
     
     with col2:
@@ -555,7 +573,8 @@ def main():
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="The total number of shares traded during the current period. Delta shows the change compared to the 20-day average volume."
         )
     
     with col3:
@@ -565,10 +584,11 @@ def main():
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index (14-day): A momentum oscillator that measures the speed and change of price movements. >70 is overbought, <30 is oversold."
             )
         else:
-            st.metric(label="⚡ RSI (14)", value="N/A")
+            st.metric(label="⚡ RSI (14)", value="N/A", help="Relative Strength Index not available.")
     
     with col4:
         if 'SMA_20' in data.columns and not pd.isna(data['SMA_20'].iloc[-1]):
@@ -577,10 +597,11 @@ def main():
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Simple Moving Average (20-day): The average price over the last 20 trading days. Shows the short-term trend."
             )
         else:
-            st.metric(label="📈 vs SMA 20", value="N/A")
+            st.metric(label="📈 vs SMA 20", value="N/A", help="Simple Moving Average not available.")
     
     with col5:
         market_cap = info.get('marketCap', 0)
@@ -591,9 +612,13 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(
+                label="🏢 Market Cap",
+                value=cap_display,
+                help="The total market value of a company's outstanding shares of stock."
+            )
         else:
-            st.metric(label="🏢 Market Cap", value="N/A")
+            st.metric(label="🏢 Market Cap", value="N/A", help="Market capitalization not available.")
     
     st.markdown("---")
     
@@ -602,7 +627,7 @@ def main():
         st.subheader("📈 Advanced Technical Analysis")
         with st.spinner("Creating advanced charts..."):
             chart = create_advanced_chart(data, symbol)
-            st.plotly_chart(chart, use_container_width=True)
+            st.plotly_chart(chart, width='stretch')
     
     # Performance Metrics
     if show_performance:
@@ -631,7 +656,8 @@ def main():
                     st.metric(
                         label="🎯 Next Day Prediction",
                         value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
+                        delta=f"{predicted_change:+.2f}%",
+                        help="AI-predicted closing price for the next trading day based on historical technical features and market patterns."
                     )
                 
                 with pred_col2:
@@ -640,7 +666,8 @@ def main():
                     st.metric(
                         label="🎲 Model Confidence",
                         value=f"{confidence:.1%}",
-                        delta=confidence_level
+                        delta=confidence_level,
+                        help="The R-squared score of the model on unseen test data. Higher scores indicate more reliable predictions."
                     )
                 
                 # Model performance
@@ -665,7 +692,7 @@ def main():
                     template='plotly_dark'
                 )
                 fig_importance.update_layout(height=400)
-                st.plotly_chart(fig_importance, use_container_width=True)
+                st.plotly_chart(fig_importance, width='stretch')
     
     # AI Market Analysis
     if show_analysis:
@@ -731,7 +758,7 @@ def main():
         st.write("### 📊 Recent Price Data")
         display_data = data[['Open', 'High', 'Low', 'Close', 'Volume']].tail(20)
         display_data.index = display_data.index.strftime('%Y-%m-%d')
-        st.dataframe(display_data, use_container_width=True)
+        st.dataframe(display_data, width='stretch')
         
         # Download option
         csv = display_data.to_csv()
@@ -751,7 +778,7 @@ def main():
         if available_columns:
             tech_data = data[available_columns].tail(10)
             tech_data.index = tech_data.index.strftime('%Y-%m-%d')
-            st.dataframe(tech_data.round(3), use_container_width=True)
+            st.dataframe(tech_data.round(3), width='stretch')
         else:
             st.warning("Technical indicators not available")
     
