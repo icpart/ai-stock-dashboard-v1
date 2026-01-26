@@ -435,13 +435,29 @@ def create_performance_metrics(data, symbol):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("Total Return", f"{total_return:.1f}%")
+        st.metric(
+            "Total Return",
+            f"{total_return:.1f}%",
+            help="Cumulative percentage return over the selected analysis period.",
+        )
     with col2:
-        st.metric("Volatility (Ann.)", f"{volatility:.1f}%")
+        st.metric(
+            "Volatility (Ann.)",
+            f"{volatility:.1f}%",
+            help="Annualized standard deviation of daily returns.",
+        )
     with col3:
-        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}")
+        st.metric(
+            "Sharpe Ratio",
+            f"{sharpe_ratio:.2f}",
+            help="Risk-adjusted return. Higher values indicate better return per unit of risk.",
+        )
     with col4:
-        st.metric("Max Drawdown", f"{max_drawdown:.1f}%")
+        st.metric(
+            "Max Drawdown",
+            f"{max_drawdown:.1f}%",
+            help="Largest peak-to-trough decline during the period.",
+        )
     
     # Cumulative returns chart
     fig = go.Figure()
@@ -467,9 +483,14 @@ def create_performance_metrics(data, symbol):
 
 # Streamlit App
 def main():
+    # Handle refresh toast
+    if "refresh_success" in st.session_state and st.session_state.refresh_success:
+        st.toast("✅ Data refreshed successfully!", icon="🔄")
+        del st.session_state.refresh_success
+
     st.title("🚀 Professional AI Stock Market Dashboard")
     st.markdown("*Advanced technical analysis with machine learning predictions*")
-    
+
     # Sidebar
     st.sidebar.header("📊 Dashboard Controls")
     st.sidebar.markdown("---")
@@ -483,8 +504,9 @@ def main():
     
     stock_choice = st.sidebar.selectbox(
         "🏢 Select Stock:",
-        options=list(popular_stocks.keys()) + ['Custom'],
-        index=0
+        options=list(popular_stocks.keys()) + ["Custom"],
+        index=0,
+        help="Select a popular stock or enter a custom symbol.",
     )
     
     if stock_choice == 'Custom':
@@ -495,23 +517,35 @@ def main():
     # Time period
     period = st.sidebar.selectbox(
         "📅 Analysis Period:",
-        options=['1mo', '3mo', '6mo', '1y', '2y', '5y'],
-        index=3
+        options=["1mo", "3mo", "6mo", "1y", "2y", "5y"],
+        index=3,
+        help="Historical timeframe for analysis.",
     )
     
     st.sidebar.markdown("---")
     
     # Analysis options
     st.sidebar.subheader("🔧 Analysis Options")
-    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True)
-    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True)
-    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True)
-    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True)
+    show_prediction = st.sidebar.checkbox(
+        "🔮 ML Price Prediction", value=True, help="Display AI price predictions."
+    )
+    show_technical = st.sidebar.checkbox(
+        "📈 Technical Charts", value=True, help="Show advanced technical charts."
+    )
+    show_performance = st.sidebar.checkbox(
+        "📊 Performance Metrics", value=True, help="Analyze risk-adjusted performance."
+    )
+    show_analysis = st.sidebar.checkbox(
+        "🧠 AI Market Analysis", value=True, help="Generate AI market insights."
+    )
     
     st.sidebar.markdown("---")
     
-    if st.sidebar.button("🔄 Refresh Data", type="primary"):
+    if st.sidebar.button(
+        "🔄 Refresh Data", type="primary", help="Clear cache and fetch latest data."
+    ):
         st.cache_data.clear()
+        st.session_state.refresh_success = True
         st.rerun()
     
     # Initialize analyzer
@@ -545,45 +579,53 @@ def main():
         st.metric(
             label="💰 Current Price",
             value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
+            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)",
+            help="Latest traded price and daily change.",
         )
-    
+
     with col2:
-        volume = data['Volume'].iloc[-1]
-        avg_volume = data['Volume'].rolling(20).mean().iloc[-1]
-        volume_change = ((volume - avg_volume) / avg_volume) * 100 if avg_volume > 0 else 0
+        volume = data["Volume"].iloc[-1]
+        avg_volume = data["Volume"].rolling(20).mean().iloc[-1]
+        volume_change = (
+            ((volume - avg_volume) / avg_volume) * 100 if avg_volume > 0 else 0
+        )
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="Shares traded compared to 20-day average.",
         )
-    
+
     with col3:
-        if 'RSI' in data.columns and not pd.isna(data['RSI'].iloc[-1]):
-            rsi = data['RSI'].iloc[-1]
-            rsi_status = "Overbought" if rsi > 70 else "Oversold" if rsi < 30 else "Neutral"
+        if "RSI" in data.columns and not pd.isna(data["RSI"].iloc[-1]):
+            rsi = data["RSI"].iloc[-1]
+            rsi_status = (
+                "Overbought" if rsi > 70 else "Oversold" if rsi < 30 else "Neutral"
+            )
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index momentum indicator.",
             )
         else:
             st.metric(label="⚡ RSI (14)", value="N/A")
-    
+
     with col4:
-        if 'SMA_20' in data.columns and not pd.isna(data['SMA_20'].iloc[-1]):
-            sma_20 = data['SMA_20'].iloc[-1]
+        if "SMA_20" in data.columns and not pd.isna(data["SMA_20"].iloc[-1]):
+            sma_20 = data["SMA_20"].iloc[-1]
             sma_distance = ((latest_price - sma_20) / sma_20) * 100
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Price distance from 20-day Moving Average.",
             )
         else:
             st.metric(label="📈 vs SMA 20", value="N/A")
-    
+
     with col5:
-        market_cap = info.get('marketCap', 0)
+        market_cap = info.get("marketCap", 0)
         if market_cap:
             if market_cap > 1e12:
                 cap_display = f"${market_cap/1e12:.2f}T"
@@ -591,7 +633,9 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(
+                label="🏢 Market Cap", value=cap_display, help="Total company valuation."
+            )
         else:
             st.metric(label="🏢 Market Cap", value="N/A")
     
@@ -631,16 +675,22 @@ def main():
                     st.metric(
                         label="🎯 Next Day Prediction",
                         value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
+                        delta=f"{predicted_change:+.2f}%",
+                        help="AI-predicted closing price for the next trading day.",
                     )
-                
+
                 with pred_col2:
-                    confidence = model_info['test_score']
-                    confidence_level = "High" if confidence > 0.8 else "Medium" if confidence > 0.6 else "Low"
+                    confidence = model_info["test_score"]
+                    confidence_level = (
+                        "High"
+                        if confidence > 0.8
+                        else "Medium" if confidence > 0.6 else "Low"
+                    )
                     st.metric(
                         label="🎲 Model Confidence",
                         value=f"{confidence:.1%}",
-                        delta=confidence_level
+                        delta=confidence_level,
+                        help="Historical accuracy (R² score) on test data.",
                     )
                 
                 # Model performance
