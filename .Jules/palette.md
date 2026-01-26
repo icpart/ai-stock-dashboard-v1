@@ -1,0 +1,3 @@
+## 2026-01-26 - Streamlit Micro-UX Enhancement Pattern
+**Learning:** Using the `help` parameter in Streamlit's `st.metric` and sidebar components is a highly effective way to provide educational context for technical metrics without cluttering the UI. Additionally, `st.toast` provides necessary feedback for async or background actions like cache clearing, but requires `st.session_state` management if followed by `st.rerun()`.
+**Action:** Always check for technical metrics that lack explanation and add `help` tooltips. Implement `st.toast` using a session state flag to ensure visibility after page refreshes.
