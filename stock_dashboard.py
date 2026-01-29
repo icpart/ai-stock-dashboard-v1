@@ -20,6 +20,11 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# Handle data refresh toast
+if 'refresh_success' in st.session_state and st.session_state.refresh_success:
+    st.toast("✅ Data refreshed successfully!")
+    st.session_state.refresh_success = False
+
 class StockAnalyzer:
     def __init__(self):
         self.scaler = StandardScaler()
@@ -484,7 +489,8 @@ def main():
     stock_choice = st.sidebar.selectbox(
         "🏢 Select Stock:",
         options=list(popular_stocks.keys()) + ['Custom'],
-        index=0
+        index=0,
+        help="Choose a pre-defined stock or select 'Custom' to enter any symbol."
     )
     
     if stock_choice == 'Custom':
@@ -503,15 +509,16 @@ def main():
     
     # Analysis options
     st.sidebar.subheader("🔧 Analysis Options")
-    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True)
-    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True)
-    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True)
-    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True)
+    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True, help="Toggle Random Forest price forecasts.")
+    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True, help="Show/hide candlestick charts with overlays.")
+    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True, help="Display key risk and return metrics.")
+    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True, help="Enable AI-generated market insights.")
     
     st.sidebar.markdown("---")
     
     if st.sidebar.button("🔄 Refresh Data", type="primary"):
         st.cache_data.clear()
+        st.session_state.refresh_success = True
         st.rerun()
     
     # Initialize analyzer
@@ -545,7 +552,8 @@ def main():
         st.metric(
             label="💰 Current Price",
             value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
+            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)",
+            help="Latest closing price and change from previous session."
         )
     
     with col2:
@@ -555,7 +563,8 @@ def main():
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="Trading volume vs 20-day average."
         )
     
     with col3:
@@ -565,7 +574,8 @@ def main():
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index. >70 Overbought, <30 Oversold."
             )
         else:
             st.metric(label="⚡ RSI (14)", value="N/A")
@@ -577,7 +587,8 @@ def main():
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Distance from 20-day Simple Moving Average."
             )
         else:
             st.metric(label="📈 vs SMA 20", value="N/A")
@@ -591,7 +602,7 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(label="🏢 Market Cap", value=cap_display, help="Total market value of the company.")
         else:
             st.metric(label="🏢 Market Cap", value="N/A")
     
