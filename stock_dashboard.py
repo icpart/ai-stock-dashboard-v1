@@ -435,13 +435,13 @@ def create_performance_metrics(data, symbol):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("Total Return", f"{total_return:.1f}%")
+        st.metric("Total Return", f"{total_return:.1f}%", help="Total price appreciation over the selected period.")
     with col2:
-        st.metric("Volatility (Ann.)", f"{volatility:.1f}%")
+        st.metric("Volatility (Ann.)", f"{volatility:.1f}%", help="Annualized standard deviation of returns, measuring price variability.")
     with col3:
-        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}")
+        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}", help="Risk-adjusted return. Higher is better.")
     with col4:
-        st.metric("Max Drawdown", f"{max_drawdown:.1f}%")
+        st.metric("Max Drawdown", f"{max_drawdown:.1f}%", help="The largest peak-to-trough decline in the stock price.")
     
     # Cumulative returns chart
     fig = go.Figure()
@@ -467,6 +467,10 @@ def create_performance_metrics(data, symbol):
 
 # Streamlit App
 def main():
+    if "refreshed" in st.session_state and st.session_state.refreshed:
+        st.toast("Data refreshed successfully! 🔄")
+        del st.session_state.refreshed
+
     st.title("🚀 Professional AI Stock Market Dashboard")
     st.markdown("*Advanced technical analysis with machine learning predictions*")
     
@@ -503,15 +507,16 @@ def main():
     
     # Analysis options
     st.sidebar.subheader("🔧 Analysis Options")
-    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True)
-    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True)
-    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True)
-    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True)
+    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True, help="ML models use historical data to forecast the next day's price.")
+    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True, help="Interactive candlestick charts with multiple indicator overlays.")
+    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True, help="Key financial metrics to evaluate historical performance and risk.")
+    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True, help="Intelligent market insights generated based on technical indicators.")
     
     st.sidebar.markdown("---")
     
     if st.sidebar.button("🔄 Refresh Data", type="primary"):
         st.cache_data.clear()
+        st.session_state.refreshed = True
         st.rerun()
     
     # Initialize analyzer
@@ -545,7 +550,8 @@ def main():
         st.metric(
             label="💰 Current Price",
             value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
+            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)",
+            help="The most recent closing price of the stock."
         )
     
     with col2:
@@ -555,7 +561,8 @@ def main():
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="Number of shares traded today compared to the 20-day average."
         )
     
     with col3:
@@ -565,10 +572,11 @@ def main():
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index measures momentum. >70 is overbought, <30 is oversold."
             )
         else:
-            st.metric(label="⚡ RSI (14)", value="N/A")
+            st.metric(label="⚡ RSI (14)", value="N/A", help="Relative Strength Index (14-day)")
     
     with col4:
         if 'SMA_20' in data.columns and not pd.isna(data['SMA_20'].iloc[-1]):
@@ -577,10 +585,11 @@ def main():
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Percentage difference between current price and 20-day Simple Moving Average."
             )
         else:
-            st.metric(label="📈 vs SMA 20", value="N/A")
+            st.metric(label="📈 vs SMA 20", value="N/A", help="Simple Moving Average (20-day)")
     
     with col5:
         market_cap = info.get('marketCap', 0)
@@ -591,9 +600,9 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(label="🏢 Market Cap", value=cap_display, help="Total market value of the company's outstanding shares.")
         else:
-            st.metric(label="🏢 Market Cap", value="N/A")
+            st.metric(label="🏢 Market Cap", value="N/A", help="Total market capitalization")
     
     st.markdown("---")
     
@@ -631,7 +640,8 @@ def main():
                     st.metric(
                         label="🎯 Next Day Prediction",
                         value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
+                        delta=f"{predicted_change:+.2f}%",
+                        help="The price predicted by the ML model for the next trading day."
                     )
                 
                 with pred_col2:
@@ -640,7 +650,8 @@ def main():
                     st.metric(
                         label="🎲 Model Confidence",
                         value=f"{confidence:.1%}",
-                        delta=confidence_level
+                        delta=confidence_level,
+                        help="Confidence based on model R² score. Higher means better historical accuracy."
                     )
                 
                 # Model performance
