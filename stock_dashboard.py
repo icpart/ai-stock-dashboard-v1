@@ -435,13 +435,13 @@ def create_performance_metrics(data, symbol):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("Total Return", f"{total_return:.1f}%")
+        st.metric("Total Return", f"{total_return:.1f}%", help="The overall percentage change in stock price over the selected period.")
     with col2:
-        st.metric("Volatility (Ann.)", f"{volatility:.1f}%")
+        st.metric("Volatility (Ann.)", f"{volatility:.1f}%", help="Annualized standard deviation of returns, measuring historical price fluctuations.")
     with col3:
-        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}")
+        st.metric("Sharpe Ratio", f"{sharpe_ratio:.2f}", help="Measure of risk-adjusted return. Higher values indicate better return per unit of risk.")
     with col4:
-        st.metric("Max Drawdown", f"{max_drawdown:.1f}%")
+        st.metric("Max Drawdown", f"{max_drawdown:.1f}%", help="The largest peak-to-trough decline in price during the selected period.")
     
     # Cumulative returns chart
     fig = go.Figure()
@@ -467,6 +467,10 @@ def create_performance_metrics(data, symbol):
 
 # Streamlit App
 def main():
+    if 'refreshed' in st.session_state and st.session_state.refreshed:
+        st.toast("✅ Data refreshed successfully!", icon="🚀")
+        st.session_state.refreshed = False
+
     st.title("🚀 Professional AI Stock Market Dashboard")
     st.markdown("*Advanced technical analysis with machine learning predictions*")
     
@@ -484,11 +488,12 @@ def main():
     stock_choice = st.sidebar.selectbox(
         "🏢 Select Stock:",
         options=list(popular_stocks.keys()) + ['Custom'],
-        index=0
+        index=0,
+        help="Choose a popular stock or select 'Custom' to enter any symbol manually."
     )
     
     if stock_choice == 'Custom':
-        symbol = st.sidebar.text_input("Enter Stock Symbol:", value="AAPL", max_chars=10).upper()
+        symbol = st.sidebar.text_input("Enter Stock Symbol:", value="AAPL", max_chars=10, help="Enter any publicly traded stock symbol (e.g., AAPL, TSLA, MSFT).").upper()
     else:
         symbol = popular_stocks[stock_choice]
     
@@ -496,22 +501,24 @@ def main():
     period = st.sidebar.selectbox(
         "📅 Analysis Period:",
         options=['1mo', '3mo', '6mo', '1y', '2y', '5y'],
-        index=3
+        index=3,
+        help="Select the historical data range for analysis and model training."
     )
     
     st.sidebar.markdown("---")
     
     # Analysis options
     st.sidebar.subheader("🔧 Analysis Options")
-    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True)
-    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True)
-    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True)
-    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True)
+    show_prediction = st.sidebar.checkbox("🔮 ML Price Prediction", value=True, help="Enable/disable machine learning price forecasting.")
+    show_technical = st.sidebar.checkbox("📈 Technical Charts", value=True, help="Show/hide advanced technical charts with RSI and MACD.")
+    show_performance = st.sidebar.checkbox("📊 Performance Metrics", value=True, help="Display risk-adjusted return metrics.")
+    show_analysis = st.sidebar.checkbox("🧠 AI Market Analysis", value=True, help="Generate AI-powered insights based on indicators.")
     
     st.sidebar.markdown("---")
     
-    if st.sidebar.button("🔄 Refresh Data", type="primary"):
+    if st.sidebar.button("🔄 Refresh Data", type="primary", help="Clear cache and fetch latest market data."):
         st.cache_data.clear()
+        st.session_state.refreshed = True
         st.rerun()
     
     # Initialize analyzer
@@ -555,7 +562,8 @@ def main():
         st.metric(
             label="📊 Volume",
             value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
+            delta=f"{volume_change:+.1f}% vs 20d avg",
+            help="Shares traded during the period compared to 20-day average."
         )
     
     with col3:
@@ -565,7 +573,8 @@ def main():
             st.metric(
                 label="⚡ RSI (14)",
                 value=f"{rsi:.1f}",
-                delta=rsi_status
+                delta=rsi_status,
+                help="Relative Strength Index (14-day): Over 70 is overbought, under 30 is oversold."
             )
         else:
             st.metric(label="⚡ RSI (14)", value="N/A")
@@ -577,7 +586,8 @@ def main():
             st.metric(
                 label="📈 vs SMA 20",
                 value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
+                delta="Above" if sma_distance > 0 else "Below",
+                help="Percentage difference between current price and its 20-day Simple Moving Average."
             )
         else:
             st.metric(label="📈 vs SMA 20", value="N/A")
@@ -631,7 +641,8 @@ def main():
                     st.metric(
                         label="🎯 Next Day Prediction",
                         value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
+                        delta=f"{predicted_change:+.2f}%",
+                        help="Machine learning forecast of the closing price for the next trading day."
                     )
                 
                 with pred_col2:
@@ -640,7 +651,8 @@ def main():
                     st.metric(
                         label="🎲 Model Confidence",
                         value=f"{confidence:.1%}",
-                        delta=confidence_level
+                        delta=confidence_level,
+                        help="Based on the model's performance during testing on historical data."
                     )
                 
                 # Model performance
