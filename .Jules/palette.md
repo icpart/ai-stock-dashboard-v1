@@ -1,0 +1,3 @@
+## 2025-05-14 - [Streamlit UX and Line Count Constraints]
+**Learning:** Adding descriptive tooltips (`help` parameter) and transient notifications (`st.toast`) significantly improves the professional feel of Streamlit apps without requiring custom CSS. When adhering to strict line count limits (e.g., 50 lines), condensing multi-line component calls into single or fewer lines can provide necessary headroom for additional features.
+**Action:** Prioritize tooltips for complex metrics and use `st.session_state` flags to trigger notifications after reruns. Monitor `git diff --shortstat` during implementation to balance code readability with PR size constraints.
