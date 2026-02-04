@@ -467,6 +467,10 @@ def create_performance_metrics(data, symbol):
 
 # Streamlit App
 def main():
+    if st.session_state.get('data_refreshed'):
+        st.toast("✅ Dashboard data refreshed successfully!")
+        st.session_state.data_refreshed = False
+
     st.title("🚀 Professional AI Stock Market Dashboard")
     st.markdown("*Advanced technical analysis with machine learning predictions*")
     
@@ -484,11 +488,12 @@ def main():
     stock_choice = st.sidebar.selectbox(
         "🏢 Select Stock:",
         options=list(popular_stocks.keys()) + ['Custom'],
-        index=0
+        index=0,
+        help="Choose a popular stock or select 'Custom' to enter any ticker symbol"
     )
     
     if stock_choice == 'Custom':
-        symbol = st.sidebar.text_input("Enter Stock Symbol:", value="AAPL", max_chars=10).upper()
+        symbol = st.sidebar.text_input("Enter Stock Symbol:", value="AAPL", max_chars=10, help="Type any valid stock ticker (e.g., TSLA, GOOGL)").upper()
     else:
         symbol = popular_stocks[stock_choice]
     
@@ -510,8 +515,9 @@ def main():
     
     st.sidebar.markdown("---")
     
-    if st.sidebar.button("🔄 Refresh Data", type="primary"):
+    if st.sidebar.button("🔄 Refresh Data", type="primary", help="Clear cache and fetch latest market data"):
         st.cache_data.clear()
+        st.session_state.data_refreshed = True
         st.rerun()
     
     # Initialize analyzer
@@ -542,45 +548,32 @@ def main():
     price_change_pct = (price_change / prev_price) * 100
     
     with col1:
-        st.metric(
-            label="💰 Current Price",
-            value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
-        )
+        st.metric(label="💰 Current Price", value=f"${latest_price:.2f}",
+                  delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)", help="Latest closing price with daily change")
     
     with col2:
         volume = data['Volume'].iloc[-1]
         avg_volume = data['Volume'].rolling(20).mean().iloc[-1]
         volume_change = ((volume - avg_volume) / avg_volume) * 100 if avg_volume > 0 else 0
-        st.metric(
-            label="📊 Volume",
-            value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
-        )
+        st.metric(label="📊 Volume", value=f"{volume:,.0f}",
+                  delta=f"{volume_change:+.1f}% vs 20d avg", help="Shares traded today vs 20-day average")
     
     with col3:
         if 'RSI' in data.columns and not pd.isna(data['RSI'].iloc[-1]):
             rsi = data['RSI'].iloc[-1]
             rsi_status = "Overbought" if rsi > 70 else "Oversold" if rsi < 30 else "Neutral"
-            st.metric(
-                label="⚡ RSI (14)",
-                value=f"{rsi:.1f}",
-                delta=rsi_status
-            )
+            st.metric(label="⚡ RSI (14)", value=f"{rsi:.1f}", delta=rsi_status, help="RSI >70 is overbought, <30 is oversold")
         else:
-            st.metric(label="⚡ RSI (14)", value="N/A")
+            st.metric(label="⚡ RSI (14)", value="N/A", help="RSI not available")
     
     with col4:
         if 'SMA_20' in data.columns and not pd.isna(data['SMA_20'].iloc[-1]):
             sma_20 = data['SMA_20'].iloc[-1]
             sma_distance = ((latest_price - sma_20) / sma_20) * 100
-            st.metric(
-                label="📈 vs SMA 20",
-                value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
-            )
+            st.metric(label="📈 vs SMA 20", value=f"{sma_distance:+.1f}%",
+                      delta="Above" if sma_distance > 0 else "Below", help="Distance from 20-day Moving Average")
         else:
-            st.metric(label="📈 vs SMA 20", value="N/A")
+            st.metric(label="📈 vs SMA 20", value="N/A", help="SMA 20 not available")
     
     with col5:
         market_cap = info.get('marketCap', 0)
@@ -591,9 +584,9 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(label="🏢 Market Cap", value=cap_display, help="Total market value of outstanding shares")
         else:
-            st.metric(label="🏢 Market Cap", value="N/A")
+            st.metric(label="🏢 Market Cap", value="N/A", help="Market cap not available")
     
     st.markdown("---")
     
