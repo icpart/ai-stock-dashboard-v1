@@ -542,45 +542,29 @@ def main():
     price_change_pct = (price_change / prev_price) * 100
     
     with col1:
-        st.metric(
-            label="💰 Current Price",
-            value=f"${latest_price:.2f}",
-            delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)"
-        )
+        st.metric(label="💰 Current Price", value=f"${latest_price:.2f}", delta=f"{price_change:.2f} ({price_change_pct:+.2f}%)", help="The most recent closing price from Yahoo Finance.")
     
     with col2:
         volume = data['Volume'].iloc[-1]
         avg_volume = data['Volume'].rolling(20).mean().iloc[-1]
         volume_change = ((volume - avg_volume) / avg_volume) * 100 if avg_volume > 0 else 0
-        st.metric(
-            label="📊 Volume",
-            value=f"{volume:,.0f}",
-            delta=f"{volume_change:+.1f}% vs 20d avg"
-        )
+        st.metric(label="📊 Volume", value=f"{volume:,.0f}", delta=f"{volume_change:+.1f}% vs 20d avg", help="Shares traded vs 20-day average.")
     
     with col3:
         if 'RSI' in data.columns and not pd.isna(data['RSI'].iloc[-1]):
             rsi = data['RSI'].iloc[-1]
             rsi_status = "Overbought" if rsi > 70 else "Oversold" if rsi < 30 else "Neutral"
-            st.metric(
-                label="⚡ RSI (14)",
-                value=f"{rsi:.1f}",
-                delta=rsi_status
-            )
+            st.metric(label="⚡ RSI (14)", value=f"{rsi:.1f}", delta=rsi_status, help="Relative Strength Index: >70 Overbought, <30 Oversold.")
         else:
-            st.metric(label="⚡ RSI (14)", value="N/A")
+            st.metric(label="⚡ RSI (14)", value="N/A", help="Relative Strength Index: >70 Overbought, <30 Oversold.")
     
     with col4:
         if 'SMA_20' in data.columns and not pd.isna(data['SMA_20'].iloc[-1]):
             sma_20 = data['SMA_20'].iloc[-1]
             sma_distance = ((latest_price - sma_20) / sma_20) * 100
-            st.metric(
-                label="📈 vs SMA 20",
-                value=f"{sma_distance:+.1f}%",
-                delta="Above" if sma_distance > 0 else "Below"
-            )
+            st.metric(label="📈 vs SMA 20", value=f"{sma_distance:+.1f}%", delta="Above" if sma_distance > 0 else "Below", help="Price vs 20-day Simple Moving Average.")
         else:
-            st.metric(label="📈 vs SMA 20", value="N/A")
+            st.metric(label="📈 vs SMA 20", value="N/A", help="Price vs 20-day Simple Moving Average.")
     
     with col5:
         market_cap = info.get('marketCap', 0)
@@ -591,9 +575,9 @@ def main():
                 cap_display = f"${market_cap/1e9:.1f}B"
             else:
                 cap_display = f"${market_cap/1e6:.0f}M"
-            st.metric(label="🏢 Market Cap", value=cap_display)
+            st.metric(label="🏢 Market Cap", value=cap_display, help="Total market value of the company's outstanding shares.")
         else:
-            st.metric(label="🏢 Market Cap", value="N/A")
+            st.metric(label="🏢 Market Cap", value="N/A", help="Total market value of the company's outstanding shares.")
     
     st.markdown("---")
     
@@ -628,20 +612,11 @@ def main():
                 
                 pred_col1, pred_col2 = st.columns(2)
                 with pred_col1:
-                    st.metric(
-                        label="🎯 Next Day Prediction",
-                        value=f"${prediction:.2f}",
-                        delta=f"{predicted_change:+.2f}%"
-                    )
-                
+                    st.metric(label="🎯 Next Day Prediction", value=f"${prediction:.2f}", delta=f"{predicted_change:+.2f}%", help="AI-predicted closing price for the next trading day.")
                 with pred_col2:
                     confidence = model_info['test_score']
                     confidence_level = "High" if confidence > 0.8 else "Medium" if confidence > 0.6 else "Low"
-                    st.metric(
-                        label="🎲 Model Confidence",
-                        value=f"{confidence:.1%}",
-                        delta=confidence_level
-                    )
+                    st.metric(label="🎲 Model Confidence", value=f"{confidence:.1%}", delta=confidence_level, help="Model accuracy score (R-squared) on test data.")
                 
                 # Model performance
                 st.info(f"📈 **Training Accuracy:** {model_info['train_score']:.1%} | **Test Accuracy:** {model_info['test_score']:.1%}")
